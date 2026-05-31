@@ -1,4 +1,4 @@
-// mobile/src/screens/ProfileScreen.tsx
+﻿// mobile/src/screens/ProfileScreen.tsx
 import React from 'react'
 import { View, Text, TouchableOpacity, StyleSheet, Alert, ScrollView } from 'react-native'
 import { useAuth } from '../hooks/useAuth'
@@ -6,10 +6,10 @@ import { useAuth } from '../hooks/useAuth'
 function roleLabel(role?: string) {
   if (role === 'MASTER') return 'Administrador Master'
   if (role === 'ADMIN') return 'Administrador'
-  return 'Cidadão'
+  return 'CidadÃ£o'
 }
 
-export default function ProfileScreen() {
+export default function ProfileScreen({ navigation }: any) {
   const { user, logout } = useAuth()
 
   async function handleLogout() {
@@ -29,13 +29,13 @@ export default function ProfileScreen() {
         <Text style={s.name}>{user?.name}</Text>
         <Text style={s.email}>{user?.email}</Text>
         {isStaff && (
-          <View style={s.adminBadge}><Text style={s.adminBadgeTxt}>⚙️ {roleLabel(user?.role)}</Text></View>
+          <View style={s.adminBadge}><Text style={s.adminBadgeTxt}>âš™ï¸ {roleLabel(user?.role)}</Text></View>
         )}
       </View>
 
       {/* Info */}
       <View style={s.card}>
-        <Text style={s.cardTitle}>Informações da Conta</Text>
+        <Text style={s.cardTitle}>InformaÃ§Ãµes da Conta</Text>
         <View style={s.row}><Text style={s.rowLabel}>Nome</Text><Text style={s.rowVal}>{user?.name}</Text></View>
         <View style={s.row}><Text style={s.rowLabel}>E-mail</Text><Text style={s.rowVal}>{user?.email}</Text></View>
         <View style={s.row}><Text style={s.rowLabel}>Tipo</Text><Text style={s.rowVal}>{roleLabel(user?.role)}</Text></View>
@@ -44,9 +44,13 @@ export default function ProfileScreen() {
       {/* About */}
       <View style={s.card}>
         <Text style={s.cardTitle}>Sobre o Cidade Conectada CE</Text>
-        <Text style={s.about}>Plataforma de denúncias e acompanhamento de problemas urbanos em Horizonte – CE. Projeto Acadêmico — Desafios do Ciberespaço 2026.</Text>
-        <Text style={s.about}>Repositório: github.com/LeoRachits/Cidade_Conecta</Text>
+        <Text style={s.about}>Plataforma de denÃºncias e acompanhamento de problemas urbanos em Horizonte â€“ CE. Projeto AcadÃªmico â€” Desafios do CiberespaÃ§o 2026.</Text>
+        <Text style={s.about}>RepositÃ³rio: github.com/LeoRachits/Cidade_Conecta</Text>
       </View>
+
+      <TouchableOpacity style={s.changePassBtn} onPress={() => navigation.navigate('ChangePassword')}>
+        <Text style={s.changePassTxt}>🔑 Alterar minha senha</Text>
+      </TouchableOpacity>
 
       <TouchableOpacity style={s.logoutBtn} onPress={handleLogout}>
         <Text style={s.logoutTxt}>Sair da conta</Text>
@@ -69,6 +73,10 @@ const s = StyleSheet.create({
   rowLabel: { fontSize: 13, color: '#888' },
   rowVal: { fontSize: 13, color: '#333', fontWeight: '500', maxWidth: '60%', textAlign: 'right' },
   about: { fontSize: 12, color: '#666', lineHeight: 18, marginBottom: 6 },
+  changePassBtn: { backgroundColor: '#EBF1FB', borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 8, marginBottom: 10 },
+  changePassTxt: { color: '#2E5FA3', fontWeight: 'bold', fontSize: 15 },
   logoutBtn: { backgroundColor: '#E74C3C', borderRadius: 14, paddingVertical: 14, alignItems: 'center', marginTop: 8 },
   logoutTxt: { color: '#fff', fontWeight: 'bold', fontSize: 15 },
 })
+
+

@@ -57,7 +57,7 @@ export async function register(input: RegisterInput) {
   return { user, ...tokens }
 }
 
-export async function login(input: LoginInput) {
+export async function login(input: LoginInput & { source?: string }) {
   const loginValue = input.login.trim()
   const user = await prisma.user.findFirst({
     where: {
@@ -71,6 +71,15 @@ export async function login(input: LoginInput) {
   if (!user) throw new AppError("Usuario ou senha incorretos", 401)
   const passwordMatch = await bcrypt.compare(input.password, user.password)
   if (!passwordMatch) throw new AppError("Usuario ou senha incorretos", 401)
+
+  prisma.accessLog.create({
+    data: {
+      userId: user.id,
+      userName: user.name,
+      userRole: user.role,
+      source: input.source === "app" ? "app" : "web",
+    },
+  }).catch((err) => console.error("Falha ao registrar log de acesso:", err))
 
   const tokens = generateTokens(user.id, user.email, user.role)
   await prisma.refreshToken.create({
@@ -168,4 +177,6 @@ export async function resetPassword(token: string, newPassword: string) {
     }),
   ])
 }
+
+
 

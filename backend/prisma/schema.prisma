@@ -103,3 +103,14 @@ model PasswordResetToken {
   createdAt DateTime @default(now()) @map("created_at")
   @@map("password_reset_tokens")
 }
+
+model AccessLog {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  userName  String   @map("user_name")
+  userRole  String   @map("user_role")
+  source    String   @default("web")
+  createdAt DateTime @default(now()) @map("created_at")
+  @@index([createdAt])
+  @@map("access_logs")
+}

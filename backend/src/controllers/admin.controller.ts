@@ -107,3 +107,20 @@ export async function getReport(req: Request, res: Response, next: NextFunction)
     next(err)
   }
 }
+
+export async function getAccessLogs(req: Request, res: Response, next: NextFunction) {
+  try {
+    const [logs, total, totalWeb, totalApp] = await prisma.$transaction([
+      prisma.accessLog.findMany({
+        take: 100,
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.accessLog.count(),
+      prisma.accessLog.count({ where: { source: "web" } }),
+      prisma.accessLog.count({ where: { source: "app" } }),
+    ])
+    res.json({ logs, total, totalWeb, totalApp })
+  } catch (err) {
+    next(err)
+  }
+}

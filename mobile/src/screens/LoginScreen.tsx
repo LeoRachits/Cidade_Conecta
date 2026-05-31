@@ -67,6 +67,10 @@ export default function LoginScreen({ navigation }: any) {
             onSubmitEditing={handleLogin}
           />
 
+          <TouchableOpacity onPress={() => navigation.navigate('ForgotPassword')} style={styles.forgotBtn}>
+            <Text style={styles.forgotText}>Esqueci minha senha</Text>
+          </TouchableOpacity>
+
           <TouchableOpacity
             style={[styles.btn, loading && styles.btnDisabled]}
             onPress={handleLogin} disabled={loading}
@@ -100,6 +104,8 @@ const styles = StyleSheet.create({
   cardTitle: { fontSize: 20, fontWeight: 'bold', color: '#1A3560', marginBottom: 24, textAlign: 'center' },
   label: { fontSize: 13, fontWeight: '600', color: '#555', marginBottom: 6 },
   input: { borderWidth: 1, borderColor: '#DDD', borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12, fontSize: 15, marginBottom: 16, backgroundColor: '#FAFAFA', color: '#1A1A1A' },
+  forgotBtn: { alignSelf: 'flex-end', marginBottom: 16, marginTop: -4 },
+  forgotText: { fontSize: 13, color: '#2E5FA3', fontWeight: '600' },
   btn: { backgroundColor: '#2E5FA3', borderRadius: 12, paddingVertical: 14, alignItems: 'center', marginTop: 8 },
   btnDisabled: { backgroundColor: '#90A8CC' },
   btnText: { color: '#fff', fontSize: 16, fontWeight: 'bold' },

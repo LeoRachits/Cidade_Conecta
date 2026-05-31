@@ -10,6 +10,8 @@ import OnboardingScreen from './src/screens/OnboardingScreen'
 import LoginScreen from './src/screens/LoginScreen'
 import RegisterScreen from './src/screens/RegisterScreen'
 import PrivacyScreen from './src/screens/PrivacyScreen'
+import ForgotPasswordScreen from './src/screens/ForgotPasswordScreen'
+import ChangePasswordScreen from './src/screens/ChangePasswordScreen'
 import HomeScreen from './src/screens/HomeScreen'
 import NewOccurrenceScreen from './src/screens/NewOccurrenceScreen'
 import MyOccurrencesScreen from './src/screens/MyOccurrencesScreen'
@@ -71,6 +73,7 @@ function RootNavigator({ showOnboarding, onOnboardingDone }: { showOnboarding: b
         <>
           <Stack.Screen name="Login" component={LoginScreen} />
           <Stack.Screen name="Register" component={RegisterScreen} />
+          <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
           <Stack.Screen
             name="Privacy" component={PrivacyScreen}
             options={{ headerShown: true, headerStyle: { backgroundColor: '#1A3560' }, headerTintColor: '#fff', title: 'Política de Privacidade' }}
@@ -79,6 +82,7 @@ function RootNavigator({ showOnboarding, onOnboardingDone }: { showOnboarding: b
       ) : (
         <>
           <Stack.Screen name="Main" component={TabNavigator} />
+          <Stack.Screen name="ChangePassword" component={ChangePasswordScreen} options={{ headerShown: true, headerStyle: { backgroundColor: '#1A3560' }, headerTintColor: '#fff', title: 'Alterar Senha' }} />
           <Stack.Screen
             name="OccurrenceDetail" component={OccurrenceDetailScreen}
             options={{ headerShown: true, headerStyle: { backgroundColor: '#1A3560' }, headerTintColor: '#fff', title: 'Detalhe da Ocorrência' }}

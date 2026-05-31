@@ -34,7 +34,7 @@ export async function login(req: Request, res: Response, next: NextFunction) {
   try {
     const body = req.body.login ? req.body : { ...req.body, login: req.body.email }
     const input = loginSchema.parse(body)
-    const result = await authService.login(input)
+    const result = await authService.login({ ...input, source: req.body.source })
     res.json(result)
   } catch (err) { next(err) }
 }
@@ -89,4 +89,5 @@ export async function resetPassword(req: Request, res: Response, next: NextFunct
     next(err)
   }
 }
+
 
