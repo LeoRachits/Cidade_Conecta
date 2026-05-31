@@ -158,7 +158,7 @@ export async function updateOccurrenceStatus(input: UpdateStatusInput) {
 
 export async function getMapOccurrences() {
   return prisma.occurrence.findMany({
-    where: { status: { not: OccurrenceStatus.REJECTED } },
+    where: { status: { not: OccurrenceStatus.REJECTED }, deletedAt: null },
     select: {
       id: true,
       title: true,
