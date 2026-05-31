@@ -13,6 +13,7 @@ import MyOccurrencesPage from './MyOccurrencesPage'
 import OccurrenceDetailPage from './OccurrenceDetailPage'
 import AdminDashboardPage from './AdminDashboardPage'
 import UsersPage from './UsersPage'
+import AccessLogsPage from './AccessLogsPage'
 import Layout from '../components/ui/Layout'
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -63,6 +64,7 @@ function AppRoutes() {
         <Route path="minhas-ocorrencias" element={<MyOccurrencesPage />} />
         <Route path="ocorrencias/:id" element={<OccurrenceDetailPage />} />
         <Route path="admin" element={<AdminRoute><AdminDashboardPage /></AdminRoute>} />
+        <Route path="logs-acesso" element={<AdminRoute><AccessLogsPage /></AdminRoute>} />
         <Route path="usuarios" element={<MasterRoute><UsersPage /></MasterRoute>} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
@@ -79,4 +81,6 @@ export default function App() {
     </BrowserRouter>
   )
 }
+
+
 

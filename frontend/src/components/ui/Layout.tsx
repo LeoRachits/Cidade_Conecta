@@ -43,6 +43,13 @@ export default function Layout() {
                 ⚙️ Painel Admin
               </NavLink>
             )}
+            {isAdmin && (
+              <NavLink to="/logs-acesso" className={({ isActive }) =>
+                isActive ? 'text-yellow-300 border-b-2 border-yellow-300 pb-0.5' : 'text-yellow-200 hover:text-yellow-300 transition-colors'
+              }>
+                📊 Logs
+              </NavLink>
+            )}
             {isMaster && (
               <NavLink to="/usuarios" className={({ isActive }) =>
                 isActive ? 'text-purple-300 border-b-2 border-purple-300 pb-0.5' : 'text-purple-200 hover:text-purple-300 transition-colors'

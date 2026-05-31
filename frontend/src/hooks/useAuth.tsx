@@ -35,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   async function login(loginValue: string, password: string): Promise<User> {
-    const { data } = await api.post<AuthResponse>('/auth/login', { login: loginValue, password })
+    const { data } = await api.post<AuthResponse>('/auth/login', { login: loginValue, password, source: 'web' })
     localStorage.setItem('accessToken', data.accessToken)
     localStorage.setItem('refreshToken', data.refreshToken)
     setUser(data.user)
