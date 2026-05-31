@@ -1,4 +1,4 @@
-﻿// mobile/src/screens/NewOccurrenceScreen.tsx
+// mobile/src/screens/NewOccurrenceScreen.tsx
 import React, { useState } from 'react'
 import {
   View, Text, TextInput, TouchableOpacity, StyleSheet,
@@ -21,6 +21,10 @@ const CATEGORIES: { value: Category; label: string; icon: string }[] = [
   { value: 'ENERGY',   label: 'Falta de Luz',    icon: '⚡' },
   { value: 'OTHER',    label: 'Outro',           icon: '📌' },
 ]
+
+// Coordenada aproximada do centro de Horizonte-CE (usada quando o cidadão
+// registra por endereço manual, sem GPS)
+const HORIZONTE_CENTER = { lat: -3.8694, lng: -38.4983 }
 
 export default function NewOccurrenceScreen() {
   const navigation = useNavigation<any>()
@@ -71,16 +75,46 @@ export default function NewOccurrenceScreen() {
     if (!title.trim())       { Alert.alert('Atenção', 'Informe um título'); return }
     if (!category)           { Alert.alert('Atenção', 'Selecione uma categoria'); return }
     if (!description.trim()) { Alert.alert('Atenção', 'Descreva o problema'); return }
-    if (!coords)             { Alert.alert('Atenção', 'Use o botão GPS para obter a localização'); return }
+
+    // Localização: precisa de GPS OU endereço digitado
+    if (!coords && !address.trim()) {
+      Alert.alert('Localização necessária', 'Use o GPS ou digite o endereço do problema.')
+      return
+    }
 
     setSubmitting(true)
+
+    // Define as coordenadas finais
+    let finalCoords = coords
+
+    // Se não há GPS, geocodifica o endereço digitado (texto -> coordenadas)
+    if (!finalCoords) {
+      try {
+        const query = [address.trim(), neighborhood.trim(), 'Horizonte', 'Ceara', 'Brasil']
+          .filter(Boolean)
+          .join(', ')
+        const results = await Location.geocodeAsync(query)
+        if (results && results.length > 0) {
+          finalCoords = { lat: results[0].latitude, lng: results[0].longitude }
+        } else {
+          // Endereço não encontrado: pergunta se quer continuar com local aproximado
+          finalCoords = HORIZONTE_CENTER
+          Alert.alert(
+            'Endereço não localizado com precisão',
+            'Não conseguimos localizar o endereço exato no mapa. A ocorrência será registrada com localização aproximada de Horizonte. Para maior precisão, use o GPS no local.',
+          )
+        }
+      } catch {
+        finalCoords = HORIZONTE_CENTER
+      }
+    }
     try {
       const formData = new FormData()
       formData.append('title', title.trim())
       formData.append('description', description.trim())
       formData.append('category', category)
-      formData.append('latitude', String(coords.lat))
-      formData.append('longitude', String(coords.lng))
+      formData.append('latitude', String(finalCoords.lat))
+      formData.append('longitude', String(finalCoords.lng))
       if (address)      formData.append('address', address)
       if (neighborhood) formData.append('neighborhood', neighborhood)
 
@@ -146,17 +180,21 @@ export default function NewOccurrenceScreen() {
         />
 
         <Text style={styles.label}>Localização *</Text>
+        <Text style={styles.subhint}>Use o GPS se estiver no local, ou digite o endereço manualmente (ex: registrar um problema de outro lugar).</Text>
         <TouchableOpacity style={styles.gpsBtn} onPress={getLocation} disabled={locating}>
           {locating
             ? <ActivityIndicator color="#2E5FA3" />
-            : <Text style={styles.gpsBtnText}>📍 {coords ? 'Localização obtida — toque para atualizar' : 'Usar minha localização GPS'}</Text>
+            : <Text style={styles.gpsBtnText}>📍 {coords ? 'Localização GPS obtida — toque para atualizar' : 'Usar minha localização GPS'}</Text>
           }
         </TouchableOpacity>
         {coords && (
-          <Text style={styles.coordsText}>Lat: {coords.lat.toFixed(5)}  |  Lng: {coords.lng.toFixed(5)}</Text>
+          <Text style={styles.coordsText}>📍 GPS: {coords.lat.toFixed(5)}  |  {coords.lng.toFixed(5)}</Text>
+        )}
+        {!coords && address.trim() !== '' && (
+          <Text style={styles.manualText}>✍️ Registro por endereço manual (sem GPS)</Text>
         )}
 
-        <Text style={styles.label}>Endereço (auto-preenchido pelo GPS)</Text>
+        <Text style={styles.label}>Endereço {coords ? '(preenchido pelo GPS — pode editar)' : '(digite se não usar GPS)'}</Text>
         <TextInput style={styles.input} value={address} onChangeText={setAddress}
           placeholder="Rua, número..." placeholderTextColor="#999" />
 
@@ -207,6 +245,7 @@ const styles = StyleSheet.create({
   screenTitle: { fontSize: 22, fontWeight: 'bold', color: '#1A3560', marginBottom: 4 },
   hint: { fontSize: 13, color: '#888', marginBottom: 24 },
   label: { fontSize: 13, fontWeight: '600', color: '#444', marginBottom: 6, marginTop: 16 },
+  subhint: { fontSize: 12, color: '#888', marginBottom: 8, lineHeight: 16 },
   input: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#DDD', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: '#1A1A1A' },
   textArea: { height: 100 },
   catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
@@ -218,6 +257,7 @@ const styles = StyleSheet.create({
   gpsBtn: { backgroundColor: '#EBF1FB', borderWidth: 1.5, borderColor: '#2E5FA3', borderStyle: 'dashed', borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
   gpsBtnText: { color: '#2E5FA3', fontWeight: '600', fontSize: 14 },
   coordsText: { fontSize: 11, color: '#27AE60', marginTop: 6, textAlign: 'center', fontWeight: '600' },
+  manualText: { fontSize: 11, color: '#F39C12', marginTop: 6, textAlign: 'center', fontWeight: '600' },
   photoRow: { flexDirection: 'row' },
   photoBtn: { flex: 1, backgroundColor: '#fff', borderWidth: 1, borderColor: '#DDD', borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
   photoBtnText: { fontSize: 14, color: '#555', fontWeight: '600' },
