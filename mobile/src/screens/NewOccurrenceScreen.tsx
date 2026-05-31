@@ -11,6 +11,7 @@ import { useNavigation } from '@react-navigation/native'
 import api from '../services/api'
 
 type Category = 'ROAD' | 'LIGHTING' | 'GARBAGE' | 'FLOODING' | 'WATER' | 'ENERGY' | 'OTHER'
+type LocationMode = 'gps' | 'cep'
 
 const CATEGORIES: { value: Category; label: string; icon: string }[] = [
   { value: 'ROAD',     label: 'Via / Buraco',   icon: '🛣️' },
@@ -22,8 +23,7 @@ const CATEGORIES: { value: Category; label: string; icon: string }[] = [
   { value: 'OTHER',    label: 'Outro',           icon: '📌' },
 ]
 
-// Coordenada aproximada do centro de Horizonte-CE (usada quando o cidadão
-// registra por endereço manual, sem GPS)
+// Coordenada aproximada do centro de Horizonte-CE (fallback final)
 const HORIZONTE_CENTER = { lat: -3.8694, lng: -38.4983 }
 
 export default function NewOccurrenceScreen() {
@@ -31,12 +31,23 @@ export default function NewOccurrenceScreen() {
   const [title, setTitle]             = useState('')
   const [description, setDescription] = useState('')
   const [category, setCategory]       = useState<Category | null>(null)
-  const [address, setAddress]         = useState('')
-  const [neighborhood, setNeighborhood] = useState('')
   const [photo, setPhoto]             = useState<{ uri: string } | null>(null)
+  const [submitting, setSubmitting]   = useState(false)
+
+  // Localização
+  const [mode, setMode]               = useState<LocationMode>('gps')
   const [coords, setCoords]           = useState<{ lat: number; lng: number } | null>(null)
   const [locating, setLocating]       = useState(false)
-  const [submitting, setSubmitting]   = useState(false)
+
+  // Campos de endereço
+  const [cep, setCep]                 = useState('')
+  const [street, setStreet]           = useState('')   // logradouro (preenchido por GPS ou CEP)
+  const [neighborhood, setNeighborhood] = useState('')
+  const [city, setCity]               = useState('')
+  const [number, setNumber]           = useState('')
+  const [complement, setComplement]   = useState('')
+  const [cepLoading, setCepLoading]   = useState(false)
+  const [cepOk, setCepOk]             = useState(false)
 
   async function openCamera() {
     const { status } = await ImagePicker.requestCameraPermissionsAsync()
@@ -52,6 +63,7 @@ export default function NewOccurrenceScreen() {
     if (!result.canceled) setPhoto({ uri: result.assets[0].uri })
   }
 
+  // ─── Opção 1: GPS ───────────────────────────────
   async function getLocation() {
     setLocating(true)
     try {
@@ -61,8 +73,10 @@ export default function NewOccurrenceScreen() {
       setCoords({ lat: loc.coords.latitude, lng: loc.coords.longitude })
       const [place] = await Location.reverseGeocodeAsync({ latitude: loc.coords.latitude, longitude: loc.coords.longitude })
       if (place) {
-        setAddress(`${place.street ?? ''}, ${place.streetNumber ?? ''}`.trim().replace(/,$/, ''))
+        setStreet(`${place.street ?? ''}`.trim())
+        if (place.streetNumber) setNumber(place.streetNumber)
         setNeighborhood(place.district ?? place.subregion ?? '')
+        setCity(place.city ?? place.region ?? '')
       }
     } catch {
       Alert.alert('Erro', 'Não foi possível obter a localização.')
@@ -71,43 +85,80 @@ export default function NewOccurrenceScreen() {
     }
   }
 
+  // ─── Opção 2: CEP (ViaCEP) ──────────────────────
+  async function buscarCep() {
+    const clean = cep.replace(/\D/g, '')
+    if (clean.length !== 8) { Alert.alert('CEP inválido', 'Digite um CEP com 8 dígitos.'); return }
+    setCepLoading(true)
+    setCepOk(false)
+    try {
+      const resp = await fetch(`https://viacep.com.br/ws/${clean}/json/`)
+      const data = await resp.json()
+      if (data.erro) {
+        Alert.alert('CEP não encontrado', 'Verifique o CEP digitado.')
+        return
+      }
+      setStreet(data.logradouro ?? '')
+      setNeighborhood(data.bairro ?? '')
+      setCity(data.localidade ?? '')
+      setCepOk(true)
+    } catch {
+      Alert.alert('Erro', 'Não foi possível consultar o CEP. Verifique sua conexão.')
+    } finally {
+      setCepLoading(false)
+    }
+  }
+
+  function switchMode(m: LocationMode) {
+    setMode(m)
+    // Limpa o estado de localização ao trocar de modo
+    setCoords(null); setCepOk(false)
+    setCep(''); setStreet(''); setNeighborhood(''); setCity(''); setNumber(''); setComplement('')
+  }
+
   async function handleSubmit() {
     if (!title.trim())       { Alert.alert('Atenção', 'Informe um título'); return }
     if (!category)           { Alert.alert('Atenção', 'Selecione uma categoria'); return }
     if (!description.trim()) { Alert.alert('Atenção', 'Descreva o problema'); return }
 
-    // Localização: precisa de GPS OU endereço digitado
-    if (!coords && !address.trim()) {
-      Alert.alert('Localização necessária', 'Use o GPS ou digite o endereço do problema.')
+    // Validação da localização conforme o modo
+    if (mode === 'gps' && !coords) {
+      Alert.alert('Localização necessária', 'Toque em "Usar minha localização GPS".')
+      return
+    }
+    if (mode === 'cep' && !cepOk) {
+      Alert.alert('CEP necessário', 'Digite o CEP e toque em "Buscar" para preencher o endereço.')
       return
     }
 
     setSubmitting(true)
 
-    // Define as coordenadas finais
+    // Define coordenadas finais
     let finalCoords = coords
 
-    // Se não há GPS, geocodifica o endereço digitado (texto -> coordenadas)
-    if (!finalCoords) {
+    if (mode === 'cep') {
+      // Geocodifica o endereço completo do CEP (mais preciso com número)
       try {
-        const query = [address.trim(), neighborhood.trim(), 'Horizonte', 'Ceara', 'Brasil']
-          .filter(Boolean)
-          .join(', ')
+        const query = [
+          street.trim(), number.trim(), neighborhood.trim(), city.trim() || 'Ceara', 'Brasil',
+        ].filter(Boolean).join(', ')
         const results = await Location.geocodeAsync(query)
         if (results && results.length > 0) {
           finalCoords = { lat: results[0].latitude, lng: results[0].longitude }
         } else {
-          // Endereço não encontrado: pergunta se quer continuar com local aproximado
           finalCoords = HORIZONTE_CENTER
-          Alert.alert(
-            'Endereço não localizado com precisão',
-            'Não conseguimos localizar o endereço exato no mapa. A ocorrência será registrada com localização aproximada de Horizonte. Para maior precisão, use o GPS no local.',
-          )
         }
       } catch {
         finalCoords = HORIZONTE_CENTER
       }
     }
+
+    if (!finalCoords) finalCoords = HORIZONTE_CENTER
+
+    // Monta o endereço para salvar
+    const fullAddress = [street.trim(), number.trim(), complement.trim()]
+      .filter(Boolean).join(', ')
+
     try {
       const formData = new FormData()
       formData.append('title', title.trim())
@@ -115,7 +166,7 @@ export default function NewOccurrenceScreen() {
       formData.append('category', category)
       formData.append('latitude', String(finalCoords.lat))
       formData.append('longitude', String(finalCoords.lng))
-      if (address)      formData.append('address', address)
+      if (fullAddress)  formData.append('address', fullAddress)
       if (neighborhood) formData.append('neighborhood', neighborhood)
 
       if (photo) {
@@ -133,8 +184,8 @@ export default function NewOccurrenceScreen() {
         [{ text: 'Ver detalhes', onPress: () => navigation.navigate('OccurrenceDetail', { id: data.id }) }],
       )
 
-      setTitle(''); setDescription(''); setCategory(null)
-      setAddress(''); setNeighborhood(''); setPhoto(null); setCoords(null)
+      setTitle(''); setDescription(''); setCategory(null); setPhoto(null)
+      switchMode('gps')
     } catch (err: any) {
       const msg = err.response?.data?.details
         ? err.response.data.details.map((d: any) => d.message).join('\n')
@@ -179,28 +230,77 @@ export default function NewOccurrenceScreen() {
           multiline numberOfLines={4} textAlignVertical="top" maxLength={1000}
         />
 
+        {/* ─── Localização: GPS ou CEP ─── */}
         <Text style={styles.label}>Localização *</Text>
-        <Text style={styles.subhint}>Use o GPS se estiver no local, ou digite o endereço manualmente (ex: registrar um problema de outro lugar).</Text>
-        <TouchableOpacity style={styles.gpsBtn} onPress={getLocation} disabled={locating}>
-          {locating
-            ? <ActivityIndicator color="#2E5FA3" />
-            : <Text style={styles.gpsBtnText}>📍 {coords ? 'Localização GPS obtida — toque para atualizar' : 'Usar minha localização GPS'}</Text>
-          }
-        </TouchableOpacity>
-        {coords && (
-          <Text style={styles.coordsText}>📍 GPS: {coords.lat.toFixed(5)}  |  {coords.lng.toFixed(5)}</Text>
-        )}
-        {!coords && address.trim() !== '' && (
-          <Text style={styles.manualText}>✍️ Registro por endereço manual (sem GPS)</Text>
+        <View style={styles.modeRow}>
+          <TouchableOpacity
+            style={[styles.modeBtn, mode === 'gps' && styles.modeBtnActive]}
+            onPress={() => switchMode('gps')}
+          >
+            <Text style={[styles.modeBtnTxt, mode === 'gps' && styles.modeBtnTxtActive]}>📍 Usar GPS</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.modeBtn, mode === 'cep' && styles.modeBtnActive]}
+            onPress={() => switchMode('cep')}
+          >
+            <Text style={[styles.modeBtnTxt, mode === 'cep' && styles.modeBtnTxtActive]}>✉️ Usar CEP</Text>
+          </TouchableOpacity>
+        </View>
+
+        {mode === 'gps' ? (
+          <>
+            <Text style={styles.subhint}>Use quando estiver no local do problema.</Text>
+            <TouchableOpacity style={styles.gpsBtn} onPress={getLocation} disabled={locating}>
+              {locating
+                ? <ActivityIndicator color="#2E5FA3" />
+                : <Text style={styles.gpsBtnText}>📍 {coords ? 'Localização GPS obtida — toque para atualizar' : 'Usar minha localização GPS'}</Text>
+              }
+            </TouchableOpacity>
+            {coords && <Text style={styles.coordsText}>📍 GPS: {coords.lat.toFixed(5)} | {coords.lng.toFixed(5)}</Text>}
+          </>
+        ) : (
+          <>
+            <Text style={styles.subhint}>Digite o CEP do local do problema (útil para registrar de outro lugar).</Text>
+            <View style={styles.cepRow}>
+              <TextInput
+                style={[styles.input, { flex: 1, marginRight: 8 }]}
+                value={cep} onChangeText={setCep}
+                placeholder="00000-000" placeholderTextColor="#999"
+                keyboardType="numeric" maxLength={9}
+              />
+              <TouchableOpacity style={styles.cepBtn} onPress={buscarCep} disabled={cepLoading}>
+                {cepLoading ? <ActivityIndicator color="#fff" /> : <Text style={styles.cepBtnTxt}>Buscar</Text>}
+              </TouchableOpacity>
+            </View>
+            {cepOk && <Text style={styles.coordsText}>✅ Endereço encontrado pelo CEP</Text>}
+          </>
         )}
 
-        <Text style={styles.label}>Endereço {coords ? '(preenchido pelo GPS — pode editar)' : '(digite se não usar GPS)'}</Text>
-        <TextInput style={styles.input} value={address} onChangeText={setAddress}
-          placeholder="Rua, número..." placeholderTextColor="#999" />
+        {/* Campos de endereço (preenchidos por GPS ou CEP) */}
+        {(coords || cepOk) && (
+          <>
+            <Text style={styles.label}>Rua / Logradouro</Text>
+            <TextInput style={[styles.input, styles.inputReadonly]} value={street} editable={false} placeholder="—" placeholderTextColor="#999" />
 
-        <Text style={styles.label}>Bairro</Text>
-        <TextInput style={styles.input} value={neighborhood} onChangeText={setNeighborhood}
-          placeholder="Nome do bairro" placeholderTextColor="#999" />
+            <Text style={styles.label}>Bairro</Text>
+            <TextInput style={[styles.input, styles.inputReadonly]} value={neighborhood} editable={false} placeholder="—" placeholderTextColor="#999" />
+
+            {!!city && (
+              <>
+                <Text style={styles.label}>Cidade</Text>
+                <TextInput style={[styles.input, styles.inputReadonly]} value={city} editable={false} />
+              </>
+            )}
+
+            <Text style={styles.label}>Número</Text>
+            <TextInput style={styles.input} value={number} onChangeText={setNumber}
+              placeholder="Ex: 123" placeholderTextColor="#999" keyboardType="numeric" />
+
+            <Text style={styles.label}>Complemento (opcional)</Text>
+            <TextInput style={styles.input} value={complement} onChangeText={setComplement}
+              placeholder="Ex: Apto 201, próximo à praça" placeholderTextColor="#999" />
+          </>
+        )}
 
         <Text style={styles.label}>📷 Foto do problema</Text>
         <View style={styles.photoRow}>
@@ -245,8 +345,9 @@ const styles = StyleSheet.create({
   screenTitle: { fontSize: 22, fontWeight: 'bold', color: '#1A3560', marginBottom: 4 },
   hint: { fontSize: 13, color: '#888', marginBottom: 24 },
   label: { fontSize: 13, fontWeight: '600', color: '#444', marginBottom: 6, marginTop: 16 },
-  subhint: { fontSize: 12, color: '#888', marginBottom: 8, lineHeight: 16 },
+  subhint: { fontSize: 12, color: '#888', marginBottom: 8, marginTop: 8, lineHeight: 16 },
   input: { backgroundColor: '#fff', borderWidth: 1, borderColor: '#DDD', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12, fontSize: 15, color: '#1A1A1A' },
+  inputReadonly: { backgroundColor: '#F0F0F0', color: '#666' },
   textArea: { height: 100 },
   catGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   catBtn: { width: '30%', backgroundColor: '#fff', borderWidth: 1.5, borderColor: '#DDD', borderRadius: 12, alignItems: 'center', paddingVertical: 12, marginBottom: 4 },
@@ -254,10 +355,17 @@ const styles = StyleSheet.create({
   catIcon: { fontSize: 24, marginBottom: 4 },
   catLabel: { fontSize: 11, color: '#666', textAlign: 'center' },
   catLabelActive: { color: '#1A3560', fontWeight: 'bold' },
+  modeRow: { flexDirection: 'row', gap: 8, marginTop: 4 },
+  modeBtn: { flex: 1, backgroundColor: '#fff', borderWidth: 1.5, borderColor: '#DDD', borderRadius: 10, paddingVertical: 12, alignItems: 'center' },
+  modeBtnActive: { borderColor: '#2E5FA3', backgroundColor: '#EBF1FB' },
+  modeBtnTxt: { fontSize: 14, color: '#666', fontWeight: '600' },
+  modeBtnTxtActive: { color: '#1A3560', fontWeight: 'bold' },
   gpsBtn: { backgroundColor: '#EBF1FB', borderWidth: 1.5, borderColor: '#2E5FA3', borderStyle: 'dashed', borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
   gpsBtnText: { color: '#2E5FA3', fontWeight: '600', fontSize: 14 },
   coordsText: { fontSize: 11, color: '#27AE60', marginTop: 6, textAlign: 'center', fontWeight: '600' },
-  manualText: { fontSize: 11, color: '#F39C12', marginTop: 6, textAlign: 'center', fontWeight: '600' },
+  cepRow: { flexDirection: 'row', alignItems: 'center' },
+  cepBtn: { backgroundColor: '#2E5FA3', borderRadius: 10, paddingVertical: 13, paddingHorizontal: 20, alignItems: 'center', justifyContent: 'center' },
+  cepBtnTxt: { color: '#fff', fontWeight: 'bold', fontSize: 14 },
   photoRow: { flexDirection: 'row' },
   photoBtn: { flex: 1, backgroundColor: '#fff', borderWidth: 1, borderColor: '#DDD', borderRadius: 10, paddingVertical: 14, alignItems: 'center' },
   photoBtnText: { fontSize: 14, color: '#555', fontWeight: '600' },
