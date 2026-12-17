@@ -15,8 +15,8 @@ L.Icon.Default.mergeOptions({
   shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
 })
 
-// Horizonte - CE coordinates
-const CITY_CENTER: [number, number] = [-3.8694, -38.4983]
+// Aquiraz - Praia Bela coordinates
+const CITY_CENTER: [number, number] = [-3.9008, -38.3912]
 
 export default function HomePage() {
   const [occurrences, setOccurrences] = useState<Occurrence[]>([])
@@ -54,7 +54,7 @@ export default function HomePage() {
       {/* Map */}
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden">
         <div className="px-5 py-4 border-b border-gray-100 flex items-center justify-between">
-          <h2 className="font-semibold text-gray-800">🗺️ Mapa de Ocorrências — Horizonte, CE</h2>
+          <h2 className="font-semibold text-gray-800">🗺️ Mapa de Ocorrências — Aquiraz, CE</h2>
           <Link
             to="/nova-ocorrencia"
             className="bg-blue-700 text-white text-sm px-4 py-1.5 rounded-lg hover:bg-blue-800 transition-colors"

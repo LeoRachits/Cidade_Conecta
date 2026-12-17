@@ -82,7 +82,7 @@ export default function Layout() {
       </main>
       {/* Footer */}
       <footer className="bg-blue-900 text-blue-300 text-center py-3 text-xs mt-auto">
-        Cidade Conectada CE © 2026 — Horizonte, CE | Projeto Acadêmico — Desafios do Ciberespaço
+        Cidade Conectada © 2026 — Aquiraz, CE | Praia Bela
       </footer>
     </div>
   )

@@ -12,7 +12,7 @@ export default function PrivacyPage() {
         <div className="space-y-5 text-sm text-gray-700 leading-relaxed">
           <section>
             <h2 className="font-bold text-gray-800 mb-1">1. Quem somos</h2>
-            <p>O Cidade Conectada CE é uma plataforma de registro e acompanhamento de problemas urbanos no município de Horizonte/CE. O responsável pelo tratamento dos dados (controlador) é Leandro Gonçalves Nascimento.</p>
+            <p>O Cidade Conectada CE é uma plataforma de registro e acompanhamento de problemas urbanos no município de Aquiraz/CE — Praia Bela. O responsável pelo tratamento dos dados (controlador) é Leandro Gonçalves Nascimento.</p>
           </section>
 
           <section>
@@ -35,7 +35,7 @@ export default function PrivacyPage() {
 
           <section>
             <h2 className="font-bold text-gray-800 mb-1">4. Compartilhamento</h2>
-            <p>As informações da ocorrência (incluindo localização e foto) podem ser encaminhadas aos órgãos públicos responsáveis pela resolução do problema, como a Prefeitura Municipal de Horizonte e concessionárias de serviços públicos.</p>
+            <p>As informações da ocorrência (incluindo localização e foto) podem ser encaminhadas aos órgãos públicos responsáveis pela resolução do problema, como a Prefeitura Municipal de Aquiraz e concessionárias de serviços públicos.</p>
           </section>
 
           <section>
