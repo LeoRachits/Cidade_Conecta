@@ -11,7 +11,7 @@
     ],
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "br.gov.horizonte.cidadeconectada",
+      "bundleIdentifier": "br.gov.aquiraz.cidadeconectada",
       "config": {
         "googleMapsApiKey": "AIzaSyBiR3skATBy8Zcmq_cNA2DnFoGww6AMtfo"
       },
@@ -26,7 +26,7 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#1A3560"
       },
-      "package": "br.gov.horizonte.cidadeconectada",
+      "package": "br.gov.aquiraz.cidadeconectada",
       "config": {
         "googleMaps": {
           "apiKey": "AIzaSyBiR3skATBy8Zcmq_cNA2DnFoGww6AMtfo"
